@@ -1,0 +1,2092 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e4a3a">
+<title>Money Manager.</title>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{--bg:#f2f5f3;--surface:#fff;--ink:#0f1f1a;--muted:#5e6f68;--line:#dfe7e3;--field:#f7faf8;--accent:#0e4a3a;--soft:#e3f0eb;--gold:#b8872f;--red:#c73b3b;--red-soft:#fbecec;--green:#14794f;--green-soft:#e4f4ec;--blue:#2f5d9e;--blue-soft:#e7eef8;--violet:#6b3fb5;--violet-soft:#efe9fa;--amber:#b45309;--amber-soft:#fbf1dc;--shadow:0 1px 2px rgba(15,31,26,.05),0 6px 16px -8px rgba(15,31,26,.12);color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1512;--surface:#12201b;--ink:#e8f0ec;--muted:#8fa39b;--line:#22352e;--field:#0e1b17;--accent:#62d0aa;--soft:#173229;--gold:#d9a94f;--red:#ff7b7b;--red-soft:#35191b;--green:#4fd199;--green-soft:#12301f;--blue:#7fb0f0;--blue-soft:#152338;--violet:#b99af0;--violet-soft:#25193b;--amber:#f0b45a;--amber-soft:#33270f;--shadow:none;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hide{display:none!important}
+.top{position:sticky;top:0;z-index:50;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.top-inner{max-width:720px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top h1{font-size:22px;font-weight:800;letter-spacing:-.5px;margin:0}
+.top p{margin:1px 0 0;font-size:12.5px;color:var(--muted);min-height:18px}
+.menu-btn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:720px;margin:0 auto;padding:4px 14px 0}
+.page{display:none}.page.active{display:block}
+
+/* Home */
+.hero{position:relative;color:#fff;border-radius:22px;padding:22px 20px 16px;margin-bottom:12px;overflow:hidden;background:repeating-linear-gradient(to bottom,transparent 0 31px,rgba(255,255,255,.055) 31px 32px),linear-gradient(140deg,#0a3a2d,#12624e);box-shadow:0 16px 30px -16px rgba(10,58,45,.6)}
+.hero::before{content:"";position:absolute;left:20px;right:20px;top:0;height:3px;background:#d9a94f;border-radius:0 0 3px 3px}
+.hero .lbl{font-size:13px;color:#b9dccf}
+.hero .big{font-size:36px;font-weight:800;letter-spacing:-1.2px;margin:2px 0 14px}
+.split{display:flex;height:6px;gap:2px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.14)}
+.split i{display:block;height:100%;transition:width .3s}
+.c1{background:#e0b256}.c2{background:#7fe0bd}.c3{background:#8ab8f0}
+.acc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.acc div{font-size:12px;color:#b9dccf}
+.acc b{display:block;font-size:15px;color:#fff;font-weight:700}
+.acc u{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.month{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:18px;margin-bottom:12px;box-shadow:var(--shadow)}
+.month>div{padding:13px 16px}.month>div+div{border-left:1px solid var(--line)}
+.month small{display:block;color:var(--muted);font-size:12.5px}.month b{font-size:19px;font-weight:800;letter-spacing:-.3px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.quick button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
+.tiles{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
+.tile{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.tile+.tile{border-top:1px solid var(--line)}.tile:active{background:var(--field)}
+.ico{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none}
+.i-g{background:var(--green-soft);color:var(--green)}.i-b{background:var(--blue-soft);color:var(--blue)}.i-a{background:var(--amber-soft);color:var(--amber)}.i-v{background:var(--violet-soft);color:var(--violet)}
+.tile .t{flex:1;min-width:0}.tile .t b{display:block;font-size:15.5px}.tile .t span{font-size:12.5px;color:var(--muted)}
+.tile .v{font-weight:800;font-size:15px}
+
+/* Cards, stats, forms */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px 15px;box-shadow:var(--shadow)}
+.stat-card.highlight{background:linear-gradient(140deg,#0a3a2d,#12624e);border:0;color:#fff}
+.stat-card.highlight .kicker{color:#b9dccf}
+.kicker{font-size:12.5px;color:var(--muted);font-weight:500}
+.amount{font-size:21px;font-weight:800;margin-top:4px;letter-spacing:-.4px}
+.green{color:var(--green)}.red{color:var(--red)}
+h2{font-size:18px;font-weight:800;margin:0 0 12px;letter-spacing:-.3px}h3{font-size:15px;font-weight:700;margin:14px 0 10px}.card>h3:first-child{margin-top:0}
+.rowh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.rowh h2{margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 5px}
+input,select{width:100%;min-height:46px;padding:10px 13px;border:1.5px solid var(--line);border-radius:13px;background:var(--field);color:var(--ink);font:inherit;font-size:16px}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+button.primary,button.secondary,button.danger,button.sm-btn{border:0;border-radius:13px;padding:13px 18px;font-size:14.5px;font-weight:700;cursor:pointer;margin-top:14px;min-height:46px}
+button:active{transform:scale(.98)}
+.primary{background:linear-gradient(140deg,#0a3a2d,#12624e);color:#fff;width:100%}
+.secondary{background:var(--soft);color:var(--accent)}.danger{background:var(--red-soft);color:var(--red)}
+button.sm-btn{margin-top:0;padding:7px 12px;font-size:12.5px;border-radius:10px;min-height:34px}
+.subbox{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px}
+.info-box{background:var(--field);border:1px dashed var(--line);border-radius:13px;padding:12px;margin-top:12px;font-size:13px;line-height:1.6}
+.muted{color:var(--muted);font-size:12.5px;line-height:1.55}.empty{padding:26px 12px;text-align:center;color:var(--muted);font-size:13.5px}
+
+/* Tables (become cards on phones) */
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12.5px}tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.pill.income{background:var(--green-soft);color:var(--green)}.pill.expense{background:var(--red-soft);color:var(--red)}.pill.transfer{background:var(--blue-soft);color:var(--blue)}
+@media(max-width:640px){
+ .tablewrap table,.tablewrap tbody{display:block}.tablewrap thead{display:none}
+ .tablewrap tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+ .tablewrap tr:last-child{border-bottom:0}.tablewrap td{order:5;border:0;padding:0;white-space:normal;font-size:12.5px;color:var(--muted)}
+ #txTable td:nth-child(3),#feeTable td:nth-child(3),#djHistoryTable td:nth-child(2){order:1;flex:1;font-size:15px;font-weight:700;color:var(--ink)}
+ #txTable td:nth-child(6),#feeTable td:nth-child(5),#djHistoryTable td:nth-child(4){order:2;font-size:15px;color:var(--ink)}
+ #txTable td:nth-child(4),#feeTable td:nth-child(4),#djHistoryTable td:nth-child(5){order:3;flex-basis:100%}
+ #txTable td:last-child,#feeTable td:last-child,#djHistoryTable td:last-child{order:9;margin-left:auto}
+}
+
+/* Reports */
+.bar-wrap{margin-bottom:10px}.bar-top{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:4px}
+.bar-bg{height:8px;background:var(--line);border-radius:8px;overflow:hidden}.bar-fill{height:100%;background:var(--accent);border-radius:8px}
+
+/* Tuition batch cards */
+.prem-stack{display:grid;gap:10px;margin-bottom:12px}
+@media(min-width:560px){.prem-stack{grid-template-columns:1fr 1fr}}
+.prem-card{border-radius:16px;padding:16px 18px;color:#fff;box-shadow:var(--shadow)}
+.prem-tuition{background:linear-gradient(140deg,#17325a,#2f5d9e)}
+.prem-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.prem-badge{background:rgba(255,255,255,.2);padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.prem-sub{display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,.88);border-top:1px solid rgba(255,255,255,.18);padding-top:10px;margin-top:10px}
+
+/* Attendance calendar */
+.cal-weekdays,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.cal-weekdays div{font-size:12px;font-weight:600;color:var(--muted);padding:4px 0}
+.cal-day{aspect-ratio:1/1;border-radius:12px;border:1.5px solid var(--line);background:var(--field);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;touch-action:manipulation;position:relative}
+.cal-day.empty-day{border:0;background:none;cursor:default}
+.cal-day.present{background:#127a56;color:#fff;border-color:#0e6345}.cal-day.absent{background:#d63638;color:#fff;border-color:#b5282a}
+.cal-day.holiday{background:var(--line);color:var(--muted)}.cal-day.cl-day{background:var(--amber-soft);color:var(--amber);border-color:var(--amber)}
+.cal-day.is-today{outline:2.5px solid var(--gold);outline-offset:1px}
+.cal-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;font-weight:600;margin:10px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+
+/* Salary list, slip */
+.sal-hist-card{background:var(--field);border:1.5px solid var(--line);border-radius:15px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.slip-modal{position:fixed;inset:0;background:var(--bg);color:var(--ink);z-index:200;display:none;flex-direction:column;overflow-y:auto}.slip-modal.open{display:flex}
+.slip-header{background:linear-gradient(140deg,#0a3a2d,#12624e);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:10}
+.slip-back{background:rgba(255,255,255,.16);border:0;color:#fff;font-size:18px;border-radius:10px;cursor:pointer;padding:6px 12px}
+.slip-tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--line)}
+.slip-tab{flex:1;text-align:center;padding:13px;font-weight:700;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer}
+.slip-tab.active{color:var(--accent);border-bottom-color:var(--gold)}
+.slip-body{padding:16px;flex:1;max-width:650px;width:100%;margin:0 auto;padding-bottom:100px}
+.slip-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.slip-box-title{color:var(--accent);font-size:13px;font-weight:800;margin-bottom:10px}
+.slip-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
+.slip-row:last-child{border-bottom:0}.slip-row b{color:var(--ink)}
+.slip-net{background:var(--green-soft);color:var(--green);padding:12px 14px;border-radius:12px;display:flex;justify-content:space-between;font-weight:800;font-size:15px;margin-top:10px}
+.slip-footer{position:fixed;bottom:0;left:0;right:0;background:var(--surface);padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.slip-pdf-btn{width:100%;max-width:650px;margin:0 auto;display:block;background:linear-gradient(140deg,#0a3a2d,#12624e);color:#fff;border:0;border-radius:14px;padding:14px;font-size:15px;font-weight:800;cursor:pointer}
+#pdfSlipArea{--surface:#fff;--ink:#11221e;--muted:#475853;--line:#e2e9e6;--accent:#0f5143;--green:#127a56;--green-soft:#e7f6f0;--red:#d63638;--red-soft:#fdf0f0;background:#fff;padding:4px}
+
+/* Bottom nav, drawer, toast */
+.nav-dock{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.nav-in{display:flex;max-width:720px;margin:auto}
+.nav-dock button{flex:1;border:0;background:none;color:var(--muted);padding:2px;font-size:11.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.nav-dock svg{box-sizing:content-box;padding:4px 16px;border-radius:14px}
+.nav-dock button.active{color:var(--accent)}.nav-dock button.active svg{background:var(--soft)}
+.drawer-overlay{position:fixed;inset:0;background:rgba(5,20,15,.55);z-index:150;display:none}.drawer-overlay.open{display:block}
+.drawer{position:fixed;top:0;right:0;width:280px;max-width:86%;height:100%;background:var(--surface);z-index:160;padding:calc(20px + env(safe-area-inset-top)) 16px 20px;transform:translateX(105%);transition:transform .22s ease;display:flex;flex-direction:column;gap:8px}
+.drawer.open{transform:none}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.drawer-item{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;border:0;background:var(--field);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;text-align:left}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;background:#11221e;color:#fff;padding:11px 20px;border-radius:30px;font-size:13.5px;font-weight:600;z-index:300;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90%;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+ /* Attendance Tap & Hold Popup */
+.att-pop-overlay{position:fixed;inset:0;background:rgba(5,20,15,.55);z-index:250;display:none;align-items:center;justify-content:center;padding:16px}
+.att-pop-overlay.open{display:flex}
+.att-pop-box{background:var(--surface);border-radius:18px;padding:18px;width:100%;max-width:300px;box-shadow:0 20px 40px rgba(0,0,0,.25);border:1px solid var(--line)}
+.att-pop-box h4{margin:0 0 12px;font-size:16px;text-align:center}
+.att-pop-btn{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);font-weight:700;font-size:14.5px;margin-bottom:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.att-pop-btn.cl{background:var(--amber-soft);color:var(--amber);border-color:var(--amber)}
+.att-pop-btn.hol{background:var(--line);color:var(--ink)}
+.att-pop-btn.clr{background:var(--red-soft);color:var(--red);border-color:transparent}
+
+/* Modern Premium Salary Bill / Slip */
+.pro-bill{background:#fff;color:#0f172a;border-radius:16px;overflow:hidden;border:1px solid #d5e0db;font-family:"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 10px 28px -12px rgba(10,58,45,.18)}
+.pro-bill-banner{background:linear-gradient(135deg,#093328 0%,#12624e 100%);color:#fff;padding:22px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #d9a94f}
+.pro-bill-banner h2{margin:0;font-size:20px;font-weight:800;letter-spacing:.3px;color:#fff}
+.pro-bill-banner p{margin:3px 0 0;font-size:12px;color:#c9e6db}
+.pro-bill-status{text-align:right}
+.pro-bill-badge{display:inline-block;background:#dcfce7;color:#14532d;padding:5px 14px;border-radius:20px;font-size:11.5px;font-weight:800;letter-spacing:.5px}
+.pro-bill-badge.pending{background:#fee2e2;color:#991b1b}
+.pro-bill-id{font-size:11px;color:#b9dccf;margin-top:6px;display:block}
+.pro-bill-inner{padding:20px 24px}
+.pro-bill-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.pro-bill-mcard{background:#f4f8f6;border:1px solid #dde7e2;border-radius:10px;padding:10px 13px}
+.pro-bill-mcard span{display:block;font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.4px}
+.pro-bill-mcard b{display:block;font-size:13.5px;color:#0f172a;margin-top:2px}
+.pro-bill-sec{font-size:11.5px;font-weight:800;color:#0e4a3a;text-transform:uppercase;letter-spacing:.6px;margin:14px 0 8px;display:flex;align-items:center;gap:6px}
+.pro-bill-sec::after{content:"";flex:1;height:1px;background:#dfe7e3}
+.pro-bill-att-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.pro-bill-stat{border:1px solid #e2e8f0;border-radius:10px;padding:9px 8px;text-align:center;background:#fbfdfc}
+.pro-bill-stat b{display:block;font-size:17px;font-weight:800;color:#0f172a}
+.pro-bill-stat span{font-size:11px;color:#64748b;font-weight:600}
+.pro-bill-stat.p b{color:#14794f}
+.pro-bill-stat.a b{color:#c73b3b}
+.pro-bill-stat.c b{color:#b45309}
+.pro-bill-table{width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;font-size:13px;margin-bottom:16px}
+.pro-bill-table th{background:#edf4f1;color:#0e4a3a;padding:10px 12px;text-align:left;font-size:11.5px;font-weight:800;text-transform:uppercase}
+.pro-bill-table td{padding:10px 12px;border-top:1px solid #e2e8f0;color:#1e293b}
+.pro-bill-table .num{text-align:right;font-weight:700}
+.pro-bill-total{background:linear-gradient(135deg,#0a3a2d,#12624e);color:#fff;border-radius:12px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+.pro-bill-total span{font-size:12px;font-weight:700;letter-spacing:.5px;color:#b9dccf}
+.pro-bill-total b{font-size:22px;font-weight:800;color:#fff}
+.pro-bill-foot{margin-top:26px;padding-top:14px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;color:#64748b}
+.pro-bill-sig{text-align:center}
+.pro-bill-sig .line{width:130px;border-bottom:1.5px solid #334155;margin-bottom:4px;height:22px}
+
+ /* Read-Only App Mode (Normal pages par Add / Edit / Delete hide rahenge) */
+body.locked-ui #txForm,
+body.locked-ui .quick,
+body.locked-ui button[onclick^="openAddTuitionFee"],
+body.locked-ui button[onclick^="openAddSalaryPage"],
+body.locked-ui button[onclick^="delTx"],
+body.locked-ui button[onclick^="delFee"],
+body.locked-ui button[onclick^="payDueFee"],
+body.locked-ui button[onclick^="delSalary"],
+body.locked-ui button[onclick^="receivePendingSalary"],
+body.locked-ui button[onclick^="toggleDjMemberForm"],
+body.locked-ui button[onclick^="quickDjDeposit"],
+body.locked-ui button[onclick^="delDjMember"],
+body.locked-ui button[onclick^="delDjLog"],
+body.locked-ui #dailyJama .card:has(#djEntryAmt),
+body.locked-ui #saveSchCalBtn {
+  display: none !important;
+}
+
+/* Admin Panel status badge */
+.adm-lock-banner{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.adm-lock-banner.open{background:var(--green-soft);color:var(--green);border-color:var(--green)}
+
+ /* Clean Professional Tuition Fee Form */
+.tui-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.tui-seg button{border:1.5px solid var(--line);background:var(--field);color:var(--ink);border-radius:10px;padding:9px 4px;font-size:13px;font-weight:700;cursor:pointer}
+.tui-seg button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tui-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--field);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:14px;text-align:center}
+.tui-summary span{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.tui-summary b{display:block;font-size:17px;font-weight:800;margin-top:2px}
+
+ /* Clean Clickable Admin Dashboard Cards */
+.adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.adm-card{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:16px;text-align:left;cursor:pointer;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;transition:transform .12s,border-color .15s}
+.adm-card:active{transform:scale(.97);border-color:var(--accent)}
+.adm-card.full{grid-column:1 / -1;flex-direction:row;align-items:center;justify-content:space-between}
+.adm-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex:none}
+.adm-card b{display:block;font-size:15.5px;color:var(--ink)}
+.adm-card span{display:block;font-size:12px;color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div id="toast">Saved</div>
+
+<header class="top"><div class="top-inner">
+  <div><h1 id="pageTitle">Money Manager</h1><p id="pageSub"></p></div>
+  <button class="menu-btn" id="openDrawer" aria-label="Menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+</div></header>
+
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<aside class="drawer" id="sideDrawer">
+  <div class="drawer-head"><strong style="font-size:17px">Menu</strong><button class="sm-btn secondary" id="closeDrawer" aria-label="Close">Close</button></div>
+  <button class="drawer-item" onclick="openFromMenu('adminPanel')"><svg class="i" viewBox="0 0 24 24"><path d="M12 2l7 4v6c0 5-3.5 9.74-7 10-3.5-.26-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg>Admin Panel</button>
+  <button class="drawer-item" onclick="openFromMenu('reports')"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Monthly reports</button>
+  <button class="drawer-item" onclick="openFromMenu('settings')"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings and backup</button>
+</aside>
+
+<main class="wrap">
+  <section id="home" class="page active">
+    <div class="hero">
+      <div class="lbl">Total balance</div>
+      <div class="big" id="homeBalance">₹0</div>
+      <div class="split"><i class="c1" id="sCash"></i><i class="c2" id="sUpi"></i><i class="c3" id="sBank"></i></div>
+      <div class="acc">
+        <div><u class="c1"></u>Cash<b id="hCash">₹0</b></div>
+        <div><u class="c2"></u>UPI<b id="hUpi">₹0</b></div>
+        <div><u class="c3"></u>Bank<b id="hBank">₹0</b></div>
+      </div>
+    </div>
+    <div class="month">
+      <div><small>Income this month</small><b class="green" id="monthIn">₹0</b></div>
+      <div><small>Expense this month</small><b class="red" id="monthOut">₹0</b></div>
+    </div>
+    <div class="quick">
+      <button onclick="quickAdd('expense')"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add expense</button>
+      <button onclick="quickAdd('income')"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Add income</button>
+      <button onclick="switchTab('attSchoolPage')"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Attendance</button>
+    </div>
+    <div class="tiles">
+      <button class="tile" onclick="switchTab('salary')"><span class="ico i-g"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg></span><span class="t"><b>School</b><span id="hSchoolSub">Salary and attendance</span></span><span class="v green" id="hSchoolV">0 CL</span></button>
+      <button class="tile" onclick="switchTab('tuition')"><span class="ico i-b"><svg class="i" viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg></span><span class="t"><b>Tuition</b><span id="hTuiSub">Fees and dues</span></span><span class="v" id="tuitionDue">₹0</span></button>
+      <button class="tile" onclick="switchTab('entry')"><span class="ico i-a"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span><span class="t"><b>Personal</b><span>Net this month</span></span><span class="v" id="hPerV">₹0</span></button>
+      <button class="tile" onclick="switchTab('dailyJama')"><span class="ico i-v"><svg class="i" viewBox="0 0 24 24"><path d="M12 2v20M17 6.5C16 5 14.2 4.5 12 4.5c-2.8 0-4.5 1.2-4.5 3s1.7 2.7 4.5 3.2 4.5 1.4 4.5 3.3-1.8 3-4.5 3c-2.4 0-4.3-.7-5.5-2.3"/></svg></span><span class="t"><b>Daily Jama</b><span id="hJamaSub">Separate account</span></span><span class="v" id="hJamaV" style="color:var(--violet)">₹0</span></button>
+    </div>
+  </section>
+
+<!-- ADD ENTRY -->
+  <section id="entry" class="page">
+    <div class="grid">
+      <div class="stat-card"><div class="kicker">Cash Balance</div><div class="amount" id="cashBalance">₹0</div></div>
+      <div class="stat-card"><div class="kicker">UPI Balance</div><div class="amount" id="upiBalance">₹0</div></div>
+      <div class="stat-card"><div class="kicker">Bank Balance</div><div class="amount" id="bankBalance">₹0</div></div>
+      <div class="stat-card"><div class="kicker">Personal Net This Month</div><div class="amount" id="personalNet">₹0</div></div>
+    </div>
+    <div class="grid">
+      <div class="stat-card"><div class="kicker">Personal Income</div><div class="amount green" id="personalIncome">₹0</div></div>
+      <div class="stat-card"><div class="kicker">Personal Expense</div><div class="amount red" id="personalExpense">₹0</div></div>
+    </div>
+    <div class="card">
+      <h2>Add Personal Transaction</h2>
+      <form id="txForm">
+        <div class="row">
+          <div>
+            <label>Entry Type</label>
+            <select id="type">
+              <option value="income">Income (+)</option>
+              <option value="expense">Expense (-)</option>
+              <option value="transfer">Account Transfer (⇄)</option>
+            </select>
+          </div>
+          <div>
+            <label>Date</label>
+            <input type="date" id="txDate" required>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Amount (₹)</label>
+            <input type="number" id="amount" min="1" step="0.01" required placeholder="0.00">
+          </div>
+          <div>
+            <label id="accountLabel">Account</label>
+            <select id="account"><option>UPI</option><option>Cash</option><option>Bank</option></select>
+          </div>
+        </div>
+        <div class="row hide" id="transferRow">
+          <div>
+            <label>Transfer To Account</label>
+            <select id="toAccount"><option>Cash</option><option>Bank</option><option>UPI</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Category</label>
+            <select id="category">
+              <option>Personal Income</option><option>Other Income</option>
+              <option>Personal Expense</option><option>Family Expense</option>
+              <option>Education</option><option>Travel</option>
+              <option>Health</option><option>Shopping</option><option>Other</option>
+            </select>
+          </div>
+          <div>
+            <label>Details / Note</label>
+            <input id="note" placeholder="Kis liye / kahan se">
+          </div>
+        </div>
+        <button class="primary" type="submit">Save Transaction</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Personal Transaction History</h3>
+      <div id="txTable"></div>
+    </div>
+  </section>
+
+  <!-- TUITION HUB -->
+  <section id="tuition" class="page">
+    <div class="grid">
+      <div class="stat-card highlight">
+        <div class="kicker">Total Received</div>
+        <div class="amount" id="tuiTotalInc">₹0</div>
+      </div>
+      <div class="stat-card">
+        <div class="kicker">Total Pending</div>
+        <div class="amount red" id="tuiTotalDue">₹0</div>
+      </div>
+    </div>
+
+    <div class="prem-stack" id="tuitionCardList"></div>
+
+    <button class="primary" style="margin-top:4px" onclick="openAddTuitionFee()">+ Add Fee Record (1 or 2 Month)</button>
+
+    <div class="card" style="margin-top:14px">
+      <h3>Recent Fee Records</h3>
+      <div id="feeTable"></div>
+    </div>
+  </section>
+
+  <!-- ADD / EDIT TUITION FEE PAGE -->
+    <!-- ADD TUITION FEE (CLEAN PRO FORM) -->
+  <section id="addTuitionFeePage" class="page">
+    <div class="card">
+      <div class="rowh">
+        <h2>Record Fee</h2>
+        <button class="sm-btn secondary" onclick="switchTab('tuition')">← Back</button>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Batch</label>
+          <select id="feeGroup">
+            <option>Tuition 1</option><option>Tuition 2</option><option>Tuition 3</option><option>Tuition 4</option>
+          </select>
+        </div>
+        <div>
+          <label>Payer</label>
+          <select id="feeName">
+            <option>Parent 1 (2 Students)</option>
+            <option>Parent 2 (1 Student)</option>
+            <option>Parent 3 (1 Student)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Name (Optional)</label>
+          <input id="feePerson" placeholder="Student / Parent name">
+        </div>
+        <div>
+          <label>Monthly Fee (₹)</label>
+          <input type="number" id="feeMonthly" min="0" value="700">
+        </div>
+      </div>
+
+      <label>Billing Period</label>
+      <div class="tui-seg" id="feeDurSeg">
+        <button type="button" class="active" data-m="1">1 Month</button>
+        <button type="button" data-m="2">2 Months</button>
+        <button type="button" data-m="3">3 Months</button>
+        <button type="button" data-m="4">4 Months</button>
+      </div>
+      <select id="feeMonthsCount" class="hide">
+        <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+      </select>
+
+      <div class="row">
+        <div>
+          <label>Start Month</label>
+          <input type="month" id="feeFromMonth">
+        </div>
+        <div>
+          <label>End Month</label>
+          <input type="month" id="feeToMonth" readonly>
+        </div>
+      </div>
+
+      <div class="tui-summary">
+        <div><span>Total</span><b id="feeTotalLabel">₹700</b></div>
+        <div><span>Paid</span><b class="green" id="feePaidLabel">₹0</b></div>
+        <div><span>Due</span><b class="red" id="feeDueLabel">₹700</b></div>
+      </div>
+
+      <input type="hidden" id="feeExpected" value="700">
+
+      <div class="row">
+        <div>
+          <label>Amount Received (₹)</label>
+          <input type="number" id="feePaid" min="0" value="0" placeholder="0">
+        </div>
+        <div>
+          <label>Payment Mode</label>
+          <select id="feeAccount"><option>UPI</option><option>Cash</option><option>Bank</option></select>
+        </div>
+      </div>
+
+      <label>Note (Optional)</label>
+      <input id="feeNote" placeholder="e.g. Partial payment, ₹200 due">
+
+      <button class="primary" id="saveFee">Save Fee Record</button>
+    </div>
+  </section>
+
+
+  <!-- SCHOOL SALARY -->
+  <section id="salary" class="page">
+    <div class="grid">
+      <div class="stat-card highlight">
+        <div class="kicker">Total School Income</div>
+        <div class="amount" id="schTotalInc">₹0</div>
+      </div>
+      <div class="stat-card">
+        <div class="kicker">Available CL</div>
+        <div class="amount green" id="schAvailCL">1 CL</div>
+      </div>
+      <div class="stat-card">
+        <div class="kicker">Present (This Month)</div>
+        <div class="amount green" id="schMonthPres">0 Days</div>
+      </div>
+      <div class="stat-card">
+        <div class="kicker">Absent (This Month)</div>
+        <div class="amount red" id="schMonthAbs">0 Days</div>
+      </div>
+    </div>
+
+    <button class="secondary" style="width:100%;margin-top:0;margin-bottom:10px" onclick="switchTab('attSchoolPage')">Open Attendance Calendar</button>
+    <button class="primary" style="margin-top:0;margin-bottom:14px" onclick="openAddSalaryPage()">+ Add School Salary Record</button>
+
+    <div class="card">
+      <h3>Salary History</h3>
+      <div id="salaryTable"></div>
+    </div>
+  </section>
+
+  <!-- ADD SCHOOL SALARY RECORD -->
+  <section id="addSchoolSalaryPage" class="page">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">Add School Salary Record</h2>
+        <button class="sm-btn secondary" onclick="switchTab('salary')">← Back</button>
+      </div>
+      <div class="row">
+        <div><label>Kis Mahine Ki Salary (Work Month)</label><input type="month" id="salMonth"></div>
+        <div>
+          <label>Payment Status</label>
+          <select id="salStatus">
+            <option value="received">Mil Gaya (Received)</option>
+            <option value="pending">Abhi Pending Hai</option>
+          </select>
+        </div>
+      </div>
+
+
+      <div id="salPayFields">
+        <div class="row">
+          <div><label>Salary Amount (₹ - Manual Edit Allowed)</label><input type="number" id="salReceived" min="0" step="0.01" value="5500"></div>
+          <div><label>Payment Type (Account)</label><select id="salAccount"><option>Bank</option><option>UPI</option><option>Cash</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Kis Date Ko Mila (Received Date)</label><input type="date" id="salDate"></div>
+        </div>
+      </div>
+      <button class="primary" id="saveSalary">Save School Record</button>
+    </div>
+  </section>
+
+  <!-- REPORTS -->
+  <section id="reports" class="page">
+    <div class="card">
+      <h2>Monthly Analytics</h2>
+      <div class="row" style="align-items:flex-end">
+        <div><label>Select Month</label><input type="month" id="reportMonth"></div>
+        <div><button class="primary" style="margin-top:0" id="runReport">Generate Report</button></div>
+      </div>
+      <div id="reportResult" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="page">
+    <div class="card">
+      <h2>Opening Wallet Balances</h2>
+      <p class="muted" style="margin-top:-6px">Apne Cash, Bank aur UPI ka starting balance yahan se set karein.</p>
+      <div class="row">
+        <div><label>UPI (₹)</label><input type="number" id="setUPI"></div>
+        <div><label>Cash (₹)</label><input type="number" id="setCash"></div>
+        <div><label>Bank (₹)</label><input type="number" id="setBank"></div>
+      </div>
+      <button class="primary" id="saveOpeningBtn">Update Wallet Balances</button>
+    </div>
+
+    <div class="card">
+      <h2>Backup, Restore & Reset</h2>
+      <p class="muted">School, Tuition aur Personal ka saara hisab is device par offline save rehta hai. Suraksha ke liye regular JSON backup download karein.</p>
+      <button class="primary" id="exportBtn">Download JSON Backup</button>
+      <label style="margin-top:16px">Restore from Backup File</label>
+      <input type="file" id="importFile" accept="application/json">
+      <button class="danger" style="width:100%" id="resetBtn">Reset All Data</button>
+    </div>
+  </section>
+  <!-- ADMIN / CONTROL PANEL -->
+    <!-- ADMIN / CONTROL PANEL (CARD-BASED) -->
+    <!-- ADMIN DASHBOARD (CLEAN CLICKABLE CARDS) -->
+  <section id="adminPanel" class="page">
+    <div class="adm-lock-banner" id="admLockBanner">
+      <span id="admLockText">App is in View-Only Mode</span>
+      <button class="sm-btn primary" style="width:auto;margin:0" id="admToggleLockBtn" onclick="toggleAdminEditMode()">Unlock Admin</button>
+    </div>
+
+    <div class="grid">
+      <div class="stat-card highlight">
+        <div class="kicker">Total Wallet Balance</div>
+        <div class="amount" id="admTotalBal">₹0</div>
+      </div>
+      <div class="stat-card">
+        <div class="kicker">Total Records</div>
+        <div class="amount" id="admTotalRecs">0</div>
+      </div>
+    </div>
+
+    <div class="adm-grid">
+      <button class="adm-card" onclick="openAdminSub('admSchoolPage')">
+        <div class="adm-ico i-g">🏫</div>
+        <div><b>School</b><span>Salary, Name & Attendance</span></div>
+      </button>
+
+      <button class="adm-card" onclick="openAdminSub('admTuitionPage')">
+        <div class="adm-ico i-b">📚</div>
+        <div><b>Tuition</b><span>Batches, Students & Fees</span></div>
+      </button>
+
+      <button class="adm-card" onclick="openAdminSub('entry')">
+        <div class="adm-ico i-a">💰</div>
+        <div><b>Personal</b><span>Income, Expense & Wallet</span></div>
+      </button>
+
+      <button class="adm-card" onclick="openAdminSub('dailyJama')">
+        <div class="adm-ico i-v">📒</div>
+        <div><b>Daily Jama</b><span>Members & Deposits</span></div>
+      </button>
+
+      <button class="adm-card full" onclick="openAdminSub('admSecurityPage')">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="adm-ico" style="background:var(--red-soft);color:var(--red)">🔐</div>
+          <div><b>Security & Backup</b><span>4-Digit PIN Lock, Export, Restore & Reset</span></div>
+        </div>
+        <span style="font-size:18px;font-weight:800;color:var(--muted)">›</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ADMIN SUB-PAGE 1: SCHOOL -->
+  <section id="admSchoolPage" class="page">
+    <div class="card">
+      <div class="rowh">
+        <h2>School Admin</h2>
+        <button class="sm-btn secondary" onclick="switchTab('adminPanel')">← Back</button>
+      </div>
+      <label style="margin-top:0">School Name (Bill par dikhega)</label>
+      <input id="admSchoolName" placeholder="Al Sufiaan English School">
+      <label>Teacher Name</label>
+      <input id="admTeacherName" placeholder="Tushar Kumar Swarnkar">
+      <label>Monthly Base Salary (₹)</label>
+      <input type="number" id="admBaseSalary" min="0" value="5500">
+      <button class="primary" onclick="saveAdminSchool()">Save School Settings</button>
+    </div>
+
+    <div class="card">
+      <h3>Quick Actions</h3>
+      <div class="row">
+        <button class="secondary" style="margin-top:0" onclick="adminJump('attSchoolPage')">Manage Attendance</button>
+        <button class="secondary" style="margin-top:0" onclick="adminJump('addSchoolSalaryPage')">Add / Edit Salary</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN SUB-PAGE 2: TUITION -->
+  <section id="admTuitionPage" class="page">
+    <div class="card">
+      <div class="rowh">
+        <h2>Tuition Admin</h2>
+        <button class="sm-btn secondary" onclick="switchTab('adminPanel')">← Back</button>
+      </div>
+      <div class="row">
+        <div>
+          <label style="margin-top:0">Select Batch</label>
+          <select id="admTuiBatch" onchange="renderAdminTuitionList()">
+            <option>Tuition 1</option>
+            <option>Tuition 2</option>
+            <option>Tuition 3</option>
+            <option>Tuition 4</option>
+          </select>
+        </div>
+        <div>
+          <label style="margin-top:0">Student / Parent Name</label>
+          <input id="admTuiName" placeholder="e.g. Rahul (2 Students)">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Fixed Monthly Fee (₹)</label>
+          <input type="number" id="admTuiFee" min="0" placeholder="e.g. 700">
+        </div>
+        <div style="display:flex;align-items:flex-end">
+          <button class="primary" style="margin-top:0" onclick="addAdminTuitionStudent()">+ Add Student</button>
+        </div>
+      </div>
+
+      <h3 style="margin-top:16px">Students in Batch</h3>
+      <div id="admTuiList"></div>
+    </div>
+
+    <div class="card">
+      <h3>Fee Actions</h3>
+      <div class="row">
+        <button class="primary" style="margin-top:0" onclick="adminJump('addTuitionFeePage')">+ Record Fee</button>
+        <button class="secondary" style="margin-top:0" onclick="adminJump('tuition')">View All Fees</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN SUB-PAGE 3: SECURITY & BACKUP -->
+  <section id="admSecurityPage" class="page">
+    <div class="card">
+      <div class="rowh">
+        <h2>Security & Backup</h2>
+        <button class="sm-btn secondary" onclick="switchTab('adminPanel')">← Back</button>
+      </div>
+      <label style="margin-top:0">4-Digit Admin PIN (Optional)</label>
+      <input type="password" id="admPin" maxlength="4" inputmode="numeric" placeholder="e.g. 1234">
+      <button class="primary" onclick="saveAdminPin()">Save / Remove PIN</button>
+    </div>
+
+    <div class="card">
+      <h3>Data Controls</h3>
+      <button class="secondary" style="width:100%;margin-top:0" onclick="adminJump('settings')">Open Backup, Restore & Reset</button>
+    </div>
+  </section>
+
+
+
+
+  <!-- SCHOOL MONTHLY CALENDAR -->
+  <section id="attSchoolPage" class="page">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0">School Attendance</h2>
+        <button class="sm-btn secondary" onclick="switchTab('salary')">← Back</button>
+      </div>
+      <label>Select Month</label>
+      <input type="month" id="calSchMonth">
+      <div class="cal-weekdays" style="margin-top:10px"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+      <div class="cal-grid" id="calSchGrid"></div>
+           <button class="primary" id="saveSchCalBtn" style="margin-top:16px">Save School Attendance</button>
+
+    </div>
+  </section>
+   <!-- TAP & HOLD POPUP FOR HOLIDAY / CL -->
+  <div class="att-pop-overlay" id="attHoldModal" onclick="if(event.target===this)closeAttHold()">
+    <div class="att-pop-box">
+      <h4 id="attHoldDateTitle">Select Status</h4>
+      <button class="att-pop-btn hol" onclick="setHoldStatus('H')">Holiday (Chhutti)</button>
+      <button class="att-pop-btn cl" onclick="setHoldStatus('CL')">Casual Leave (CL)</button>
+      <button class="att-pop-btn clr" onclick="setHoldStatus('')">Clear / Reset</button>
+      <button class="att-pop-btn" style="margin-bottom:0;background:transparent" onclick="closeAttHold()">Cancel</button>
+    </div>
+  </div>
+
+
+  <!-- WHITE SALARY SLIP DETAILS & PDF MODAL -->
+  <div class="slip-modal" id="salarySlipModal">
+    <div class="slip-header">
+      <button class="slip-back" onclick="closeSalarySlip()">←</button>
+      <strong style="font-size:18px" id="slipMonthTitle">November 2026</strong>
+    </div>
+    <div class="slip-tabs">
+      <div class="slip-tab active" id="tabSlipDetails" onclick="switchSlipTab('details')">Details</div>
+      <div class="slip-tab" id="tabSlipPayments" onclick="switchSlipTab('payments')">Payments (1)</div>
+    </div>
+    <div class="slip-body" id="slipContent"></div>
+    <div class="slip-footer">
+      <button class="slip-pdf-btn" onclick="downloadSalaryPDF()">⬇ Save PDF</button>
+    </div>
+  </div>
+  <!-- DAILY JAMA (100% SEPARATE MODULE) -->
+  <section id="dailyJama" class="page">
+    <div class="grid">
+      <div class="stat-card highlight" style="background:linear-gradient(135deg,#3b1d5e 0%,#6d28d9 100%)">
+        <div class="kicker" style="color:#e9d5ff">Total Jama Balance (Hold)</div>
+        <div class="amount" id="djTotalBal">₹0</div>
+      </div>
+      <div class="stat-card">
+        <div class="kicker">Active Members</div>
+        <div class="amount" id="djTotalMembers">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0">Daily Jama Members</h2>
+        <button class="sm-btn secondary" onclick="toggleDjMemberForm()">+ New Person</button>
+      </div>
+
+      <div id="djAddMemberBox" class="hide" style="background:var(--field);padding:12px;border-radius:14px;margin-bottom:14px;border:1px solid var(--line)">
+        <div class="row">
+          <div>
+            <label style="margin-top:0">Person Ka Naam</label>
+            <input id="djMemName" placeholder="e.g. Rahul Kumar">
+          </div>
+          <div>
+            <label style="margin-top:0">Daily Fix Amount (₹)</label>
+            <input type="number" id="djMemDaily" min="1" placeholder="e.g. 50">
+          </div>
+        </div>
+        <button class="primary" style="margin-top:10px" onclick="saveDjMember()">Save Member</button>
+      </div>
+
+      <div id="djMemberList"></div>
+    </div>
+
+    <div class="card">
+      <h3>Quick Deposit / Withdraw Entry</h3>
+      <div class="row">
+        <div>
+          <label>Select Person</label>
+          <select id="djEntryMem"></select>
+        </div>
+        <div>
+          <label>Entry Type</label>
+          <select id="djEntryType">
+            <option value="deposit">Jama Kiya (+)</option>
+            <option value="withdraw">Wapas Liya (-)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Amount (₹)</label>
+          <input type="number" id="djEntryAmt" min="1" placeholder="0">
+        </div>
+        <div>
+          <label>Date</label>
+          <input type="date" id="djEntryDate">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Note (Optional)</label>
+          <input id="djEntryNote" placeholder="e.g. 2 din ka ek saath">
+        </div>
+      </div>
+      <button class="primary" style="background:linear-gradient(135deg,#3b1d5e 0%,#6d28d9 100%)" onclick="saveDjEntry()">Save Jama / Withdraw</button>
+    </div>
+
+    <div class="card">
+      <h3>Daily Jama History (Alag Record)</h3>
+      <div id="djHistoryTable"></div>
+    </div>
+  </section>
+
+
+</main>
+
+<nav class="nav-dock" id="nav"><div class="nav-in">
+  <button class="active" data-page="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM9 21v-7h6v7"/></svg>Home</button>
+  <button data-page="salary"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg>School</button>
+  <button data-page="tuition"><svg class="i" viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>Tuition</button>
+  <button data-page="entry"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Personal</button>
+  <button data-page="dailyJama"><svg class="i" viewBox="0 0 24 24"><path d="M12 2v20M17 6.5C16 5 14.2 4.5 12 4.5c-2.8 0-4.5 1.2-4.5 3s1.7 2.7 4.5 3.2 4.5 1.4 4.5 3.3-1.8 3-4.5 3c-2.4 0-4.3-.7-5.5-2.3"/></svg>Jama</button>
+</div></nav>
+
+<script>
+
+const KEY = 'myMoneyManagerV1';
+
+// ===== FIREBASE CLOUD SYNC (management-91964) =====
+const firebaseConfig = {
+  apiKey: "AIzaSyCFSp9DHP3ae1AyXt7zpYYeabAngAtRiN8",
+  authDomain: "management-91964.firebaseapp.com",
+  databaseURL: "https://management-91964-default-rtdb.firebaseio.com",
+  projectId: "management-91964",
+  storageBucket: "management-91964.firebasestorage.app",
+  messagingSenderId: "496219867297",
+  appId: "1:496219867297:web:de09b0cb25537fa21e08e0",
+  measurementId: "G-KS7W2BKZ31"
+};
+firebase.initializeApp(firebaseConfig);
+const cloudRef = firebase.database().ref('moneyManagerData');
+
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const monthNow = () => today().slice(0, 7);
+let db = normalizeDb(load());
+
+function fresh() {
+  return {
+    balances: { Cash: 0, Bank: 0, UPI: 0 },
+    tx: [], fees: [], salary: [],
+    schAtt: [],
+    djMembers: [], djLogs: [],
+    config: { schoolName: 'Al Sufiaan English School', teacherName: 'Tushar Kumar Swarnkar', baseSalary: 5500, pin: '' }
+  };
+}
+function normalizeDb(d) {
+  if (!d || typeof d !== 'object') d = fresh();
+  ['tx', 'fees', 'salary', 'schAtt', 'djMembers', 'djLogs'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  if (!d.balances || typeof d.balances !== 'object') d.balances = { Cash: 0, Bank: 0, UPI: 0 };
+  ['Cash', 'Bank', 'UPI'].forEach(a => { if (d.balances[a] == null) d.balances[a] = 0; });
+  if (!d.config || typeof d.config !== 'object') d.config = { schoolName: 'Al Sufiaan English School', teacherName: 'Tushar Kumar Swarnkar', baseSalary: 5500, pin: '' };
+  d.tx.forEach(x => { if (!x.source) x.source = x.category === 'Tuition' ? 'tuition' : x.category === 'School Salary' ? 'school' : 'personal'; });
+  return d;
+}
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { return fresh(); }
+}
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(db));
+  cloudRef.set(db).catch(() => toast('Offline: saved locally'));
+  render();
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+function money(n) {
+  const v = Number(n || 0); return (v < 0 ? '-₹' : '₹') + Math.abs(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function val(id) { return document.getElementById(id).value; }
+function set(id, v) { document.getElementById(id).textContent = v; }
+
+function addTx(type, amount, account, category, note, date, extra = {}) {
+  amount = Number(amount);
+  if (type === 'income') db.balances[account] += amount;
+  if (type === 'expense') db.balances[account] -= amount;
+  if (type === 'transfer') {
+    db.balances[account] -= amount;
+    db.balances[extra.to] += amount;
+  }
+  const source = extra.source || (category === 'Tuition' ? 'tuition' : category === 'School Salary' ? 'school' : 'personal');
+  db.tx.unshift({ id: Date.now() + Math.random(), type, amount, account, category, note, date, source, ...extra });
+}
+
+// Navigation + Android Back Button support
+function switchTab(pageId, push = true) {
+  document.querySelectorAll('.nav-dock button').forEach(x => x.classList.toggle('active', x.dataset.page === (PARENT[pageId] || pageId)));
+  document.querySelectorAll('.page').forEach(x => x.classList.toggle('active', x.id === pageId));
+  if (push && (location.hash.slice(1) || 'home') !== pageId) history.pushState({ page: pageId }, '', '#' + pageId);
+  setTitle(pageId); window.scrollTo(0, 0);
+  render();
+}
+document.getElementById('nav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-page]');
+  if (b) switchTab(b.dataset.page);
+});
+window.addEventListener('popstate', e => {
+  const slip = document.getElementById('salarySlipModal');
+  if (slip.classList.contains('open')) { slip.classList.remove('open'); return; }
+  switchTab(e.state?.page || 'home', false);
+});
+
+// Default dates
+['txDate', 'feeFromMonth', 'feeToMonth', 'salMonth', 'salDate', 'reportMonth', 'calSchMonth'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.value = id.toLowerCase().includes('month') ? monthNow() : today();
+});
+
+document.getElementById('type').onchange = e => {
+  document.getElementById('transferRow').classList.toggle('hide', e.target.value !== 'transfer');
+  document.getElementById('accountLabel').textContent = e.target.value === 'transfer' ? 'From Account' : 'Account';
+};
+
+// Save Transaction
+document.getElementById('txForm').onsubmit = e => {
+  e.preventDefault();
+  const type = val('type'), amount = val('amount'), account = val('account'), to = val('toAccount');
+  if (type === 'transfer' && account === to) return toast('From aur To account alag rakhein');
+  addTx(type, amount, account, val('category'), val('note'), val('txDate'), type === 'transfer' ? { to } : {});
+  save();
+  e.target.reset();
+  document.getElementById('txDate').value = today();
+  document.getElementById('transferRow').classList.add('hide');
+  toast('Transaction saved!');
+};
+
+// Delete Transaction & Revert Balance
+window.delTx = id => {
+  const idx = db.tx.findIndex(x => x.id === id);
+  if (idx === -1 || !confirm('Is entry ko delete karein? Balance automatically adjust ho jayega.')) return;
+  const x = db.tx[idx];
+  if (x.feeId) {
+    const fee = db.fees.find(f => f.id === x.feeId);
+    if (fee) fee.paid = Math.max(0, Number(fee.paid || 0) - Number(x.amount || 0));
+  }
+  if (x.salaryId) {
+    const salary = db.salary.find(s => s.id === x.salaryId);
+    if (salary) { salary.received = 0; salary.status = 'pending'; salary.date = ''; }
+  }
+  if (x.type === 'income') db.balances[x.account] -= x.amount;
+  if (x.type === 'expense') db.balances[x.account] += x.amount;
+  if (x.type === 'transfer') {
+    db.balances[x.account] += x.amount;
+    db.balances[x.to] -= x.amount;
+  }
+  db.tx.splice(idx, 1);
+  save();
+  toast('Entry deleted & balance adjusted');
+};
+
+// Tuition Batch Payer Mapping (4 Tuitions, 6 Fee Accounts)
+const DEFAULT_TUITION_GROUPS = {
+  'Tuition 1': [
+    { name: 'Parent 1 (2 Students)', fee: 700 },
+    { name: 'Parent 2 (1 Student)', fee: 500 },
+    { name: 'Parent 3 (1 Student)', fee: 500 }
+  ],
+  'Tuition 2': [
+    { name: 'Parent 1 (1 Student)', fee: 600 },
+    { name: 'Parent 2 (1 Student)', fee: 600 }
+  ],
+  'Tuition 3': [
+    { name: 'Parent 1 (1 Student)', fee: 1000 }
+  ],
+  'Tuition 4': [
+    { name: 'Parent 1 (2 Students)', fee: 1500 }
+  ]
+};
+
+function getTuitionGroups() {
+  if (!db.tuitionGroups || typeof db.tuitionGroups !== 'object') {
+    db.tuitionGroups = JSON.parse(JSON.stringify(DEFAULT_TUITION_GROUPS));
+  }
+  return db.tuitionGroups;
+}
+
+function addMonthsYM(ym, add) {
+  if (!ym) return monthNow();
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, (m - 1) + add, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function updateTuitionCalc(e) {
+  const fromOnly = !!(e && e.target && e.target.id === 'feeFromMonth');
+  const monthly = Number(val('feeMonthly') || 0);
+  const count = Number(val('feeMonthsCount') || 1);
+  const fromM = val('feeFromMonth') || monthNow();
+  document.getElementById('feeToMonth').value = addMonthsYM(fromM, count - 1);
+
+  if (!fromOnly) document.getElementById('feeExpected').value = monthly * count;
+  updateFeeLiveDue();
+}
+
+function updateFeeLiveDue() {
+  const expected = Number(val('feeExpected') || 0);
+  const paid = Number(val('feePaid') || 0);
+  const due = Math.max(0, expected - paid);
+  set('feeTotalLabel', money(expected));
+  set('feePaidLabel', money(paid));
+  set('feeDueLabel', money(due));
+}
+
+['feeMonthly', 'feeMonthsCount', 'feeFromMonth'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', updateTuitionCalc);
+  if (el) el.addEventListener('change', updateTuitionCalc);
+});
+['feeExpected', 'feePaid'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', updateFeeLiveDue);
+});
+
+
+
+window.openAddTuitionFee = (batchName = 'Tuition 1') => {
+  document.getElementById('feeGroup').value = batchName;
+  document.getElementById('feeFromMonth').value = monthNow();
+  document.getElementById('feeMonthsCount').value = '1';
+  document.getElementById('feePaid').value = '0';
+  document.getElementById('feeNote').value = '';
+  document.getElementById('feePerson').value = '';
+  document.getElementById('feeGroup').onchange({ target: { value: batchName } });
+  switchTab('addTuitionFeePage');
+};
+
+document.getElementById('saveFee').onclick = () => {
+  const monthlyFee = Number(val('feeMonthly') || 0);
+  const monthsCount = Number(val('feeMonthsCount') || 1);
+  const fromM = val('feeFromMonth') || monthNow();
+  const toM = val('feeToMonth') || fromM;
+  const expected = Number(val('feeExpected') || 0);
+  const paid = Number(val('feePaid') || 0);
+
+  if (expected <= 0 || paid < 0 || paid > expected) {
+    return toast('Valid fee aur paid amount bharein (paid total se zyada nahi ho sakta)');
+  }
+
+  const periodLabel = (fromM === toM)
+    ? formatMonthName(fromM)
+    : `${formatMonthName(fromM)} - ${formatMonthName(toM)}`;
+
+  const rec = {
+    id: Date.now() + Math.random(),
+    group: val('feeGroup'),
+    name: val('feePerson').trim() || val('feeName'),
+    monthlyFee,
+    monthsCount,
+    fromMonth: fromM,
+    toMonth: toM,
+    month: periodLabel,
+    expected,
+    paid,
+    due: Math.max(0, expected - paid),
+    note: val('feeNote').trim(),
+    account: val('feeAccount'),
+    date: today()
+  };
+
+ // Parent ka naam is student ke record mein permanently save karein
+  const selectedStudent = val('feeName');
+  const typedParent = val('feePerson').trim();
+  if (typedParent) {
+    const groups = getTuitionGroups();
+    const studentObj = (groups[rec.group] || []).find(s => s.name === selectedStudent);
+    if (studentObj) studentObj.parent = typedParent;
+  }
+
+  db.fees.unshift(rec);
+  if (paid > 0) {
+    addTx('income', paid, rec.account, 'Tuition', `${rec.group} - ${rec.name} (${rec.month})`, today(), { feeId: rec.id, source: 'tuition' });
+  }
+  save();
+  switchTab('tuition');
+  toast(`Fee saved! Due: ${money(rec.due)}`);
+};
+
+window.payDueFee = id => {
+  const f = db.fees.find(x => x.id === id);
+  if (!f) return;
+  const due = Math.max(0, f.expected - f.paid);
+  const amt = Number(prompt(`${f.group} • ${f.name}\nPending: ₹${due}\nAaj kitna mila?`, due));
+  if (!amt || amt <= 0 || amt > due) return toast('Valid amount enter karein');
+  const acc = prompt('Account: UPI, Cash, ya Bank', f.account || 'UPI');
+  if (!['Cash', 'Bank', 'UPI'].includes(acc)) return toast('Account UPI, Cash ya Bank hona chahiye');
+  f.paid += amt;
+  addTx('income', amt, acc, 'Tuition', `${f.group} - ${f.name} (${f.month})`, today(), { feeId: f.id, source: 'tuition' });
+  save();
+  toast('Partial/Pending fee updated!');
+};
+
+window.delFee = id => {
+  const idx = db.fees.findIndex(x => x.id === id);
+  if (idx === -1 || !confirm('Is fee record ko delete karein? Isse mila hua paisa wallet balance se automatically hat jayega.')) return;
+
+  for (let i = db.tx.length - 1; i >= 0; i--) {
+    if (db.tx[i].feeId === id) {
+      db.balances[db.tx[i].account] -= db.tx[i].amount;
+      db.tx.splice(i, 1);
+    }
+  }
+
+  db.fees.splice(idx, 1);
+  save();
+  toast('Fee record deleted & balance adjusted!');
+};
+
+// Three-Line Drawer Controls
+const drawer = document.getElementById('sideDrawer');
+const overlay = document.getElementById('drawerOverlay');
+function toggleDrawer(open) {
+  drawer.classList.toggle('open', open);
+  overlay.classList.toggle('open', open);
+}
+document.getElementById('openDrawer').onclick = () => toggleDrawer(true);
+document.getElementById('closeDrawer').onclick = () => toggleDrawer(false);
+overlay.onclick = () => toggleDrawer(false);
+window.openFromMenu = pageId => {
+  toggleDrawer(false);
+  switchTab(pageId);
+};
+
+// Settings: Update Opening Wallet Balances
+document.getElementById('saveOpeningBtn').onclick = () => {
+  db.balances.UPI = Number(val('setUPI') || 0);
+  db.balances.Cash = Number(val('setCash') || 0);
+  db.balances.Bank = Number(val('setBank') || 0);
+  save();
+  toast('Wallet balances updated!');
+};
+
+function formatMonthName(ym) {
+  if (!ym) return '';
+  const [y, m] = ym.split('-').map(Number);
+  const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return `${names[(m || 1) - 1]} ${y}`;
+}
+
+// Chronological CL calculation (Carry-Forward + Auto-Deduct)
+function computeAllCLHistory() {
+  const monthSet = new Set();
+  db.schAtt.forEach(x => { if (x.month) monthSet.add(x.month); });
+  db.salary.forEach(x => { if (x.month) monthSet.add(x.month); });
+  monthSet.add(monthNow());
+
+  const months = Array.from(monthSet).sort();
+  const map = {};
+  let runningCL = 0;
+
+  months.forEach(ym => {
+    const logs = db.schAtt.filter(x => x.month === ym);
+    const present = logs.filter(x => x.status === 'P').length;
+    const markedAbsent = logs.filter(x => x.status === 'AB').length;
+    const markedCL = logs.filter(x => x.status === 'CL').length;
+    const holiday = logs.filter(x => x.status === 'H').length;
+    const openingCL = runningCL;
+
+  // Manually marked CL ko hamesha CL hi rakhein (Absent mein mat jodo)
+    const totalLeaveDays = markedAbsent + markedCL;
+    const clUsed = markedCL;
+    const dedAbsent = markedAbsent; // Sirf jo red (AB) mark hai wahi Absent gina jayega
+    const autoCLFromAbsent = 0;
+    // Earn one new CL only when no leave was taken during a recorded month.
+    const hasAttendance = logs.length > 0;
+    const earnedCL = (hasAttendance && present > 0 && totalLeaveDays === 0 && ym < monthNow()) ? 1 : 0;
+    const closingCL = Math.max(0, openingCL - clUsed) + earnedCL;
+    runningCL = closingCL;
+
+    map[ym] = { present, rawAbsent: markedAbsent, manualCL: markedCL, totalLeaveDays,
+      holiday, openingCL, clUsed, autoCLFromAbsent, dedAbsent, earnedCL, closingCL };
+  });
+  return { map, currentAvailCL: runningCL };
+}
+
+function getMonthSalaryStats(ym) {
+  const [yr, mo] = ym.split('-').map(Number);
+  const daysInMonth = new Date(yr, mo, 0).getDate();
+  let sundays = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    if (new Date(yr, mo - 1, d).getDay() === 0) sundays++;
+  }
+  const workingDays = daysInMonth - sundays;
+  const { map } = computeAllCLHistory();
+  const c = map[ym] || { present: 0, rawAbsent: 0, manualCL: 0, totalLeaveDays: 0, holiday: 0, openingCL: 0, clUsed: 0, autoCLFromAbsent: 0, dedAbsent: 0, earnedCL: 0, closingCL: 0 };
+
+  const base = Number(db.config?.baseSalary || 5500);
+
+  const perDay = base / 30;
+  const ded = Math.round(c.dedAbsent * perDay * 100) / 100;
+  const paidDays = c.present;
+  const earnedSoFar = Math.min(base, Math.round(paidDays * perDay * 100) / 100);
+  const expected = earnedSoFar;
+
+  return {
+    workingDays,
+    present: c.present,
+    absent: c.dedAbsent,
+    rawAbsent: c.rawAbsent,
+    leaveDays: c.totalLeaveDays,
+    cl: c.clUsed,
+    autoCL: c.autoCLFromAbsent,
+    holiday: c.holiday,
+    openingCL: c.openingCL,
+    earnedCL: c.earnedCL,
+    closingCL: c.closingCL,
+    base,
+    ded,
+    expected
+  };
+}
+
+function refreshAddSalaryForm() {
+  const m = val('salMonth');
+  if (!m) return;
+  const st = getMonthSalaryStats(m);
+  const existing = db.salary.find(x => x.month === m);
+  document.getElementById('salReceived').value = existing && existing.received > 0 ? existing.received : st.expected;
+}
+
+
+window.openAddSalaryPage = () => {
+  refreshAddSalaryForm();
+  switchTab('addSchoolSalaryPage');
+};
+
+document.getElementById('salMonth').onchange = refreshAddSalaryForm;
+document.getElementById('salStatus').onchange = e => {
+  document.getElementById('salPayFields').classList.toggle('hide', e.target.value === 'pending');
+};
+
+document.getElementById('saveSalary').onclick = () => {
+  const m = val('salMonth');
+  if (!m) return toast('Work month select karein');
+  const st = getMonthSalaryStats(m);
+  const status = val('salStatus');
+  const received = status === 'received' ? Number(val('salReceived') || 0) : 0;
+
+  const existingIdx = db.salary.findIndex(x => x.month === m);
+  let recId = Date.now();
+  if (existingIdx !== -1) {
+    recId = db.salary[existingIdx].id;
+    const oldTxIdx = db.tx.findIndex(t => t.salaryId === recId);
+    if (oldTxIdx !== -1) {
+      db.balances[db.tx[oldTxIdx].account] -= db.tx[oldTxIdx].amount;
+      db.tx.splice(oldTxIdx, 1);
+    }
+    db.salary.splice(existingIdx, 1);
+  }
+
+  const rec = {
+    id: recId, month: m, clUsed: st.cl, abDays: st.absent,
+    clEarned: st.earnedCL, clBalance: st.closingCL, expected: st.expected,
+    received, status, account: val('salAccount'),
+    date: status === 'received' ? (val('salDate') || today()) : ''
+  };
+  db.salary.unshift(rec);
+  db.salary.sort((a, b) => b.month.localeCompare(a.month));
+
+  if (status === 'received' && received > 0) {
+    addTx('income', received, rec.account, 'School Salary', `${formatMonthName(m)} Salary`, rec.date, { salaryId: rec.id, source: 'school' });
+  }
+  save();
+  switchTab('salary');
+  toast(`${formatMonthName(m)} salary saved!`);
+};
+
+window.receivePendingSalary = id => {
+  const s = db.salary.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('salMonth').value = s.month;
+  document.getElementById('salStatus').value = 'received';
+  document.getElementById('salPayFields').classList.remove('hide');
+  refreshAddSalaryForm();
+  document.getElementById('salDate').value = today();
+  switchTab('addSchoolSalaryPage');
+};
+
+function table(headers, rows) {
+  if (!rows.length) return '<div class="empty">Abhi koi record nahi hai.</div>';
+  return '<div class="tablewrap"><table><thead><tr>' + headers.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+}
+
+function _render() {
+  const m = monthNow();
+  const ins = db.tx.filter(x => x.date?.startsWith(m) && x.type === 'income').reduce((a, x) => a + x.amount, 0);
+  const outs = db.tx.filter(x => x.date?.startsWith(m) && x.type === 'expense').reduce((a, x) => a + x.amount, 0);
+  set('monthIn', money(ins));
+  set('monthOut', money(outs));
+  set('tuitionDue', money(db.fees.reduce((a, x) => a + Math.max(0, x.expected - x.paid), 0)));
+  set('homeBalance', money(Object.values(db.balances).reduce((a, x) => a + Number(x || 0), 0)));
+  set('cashBalance', money(db.balances.Cash));
+  set('upiBalance', money(db.balances.UPI));
+  set('bankBalance', money(db.balances.Bank));
+
+  const isPersonalTx = x => x.source ? x.source === 'personal' : !['Tuition', 'School Salary'].includes(x.category);
+  const personalTx = db.tx.filter(isPersonalTx);
+  const pIn = personalTx.filter(x => x.date?.startsWith(m) && x.type === 'income').reduce((a,x)=>a+x.amount,0);
+  const pOut = personalTx.filter(x => x.date?.startsWith(m) && x.type === 'expense').reduce((a,x)=>a+x.amount,0);
+  set('personalIncome', money(pIn));
+  set('personalExpense', money(pOut));
+  set('personalNet', money(pIn - pOut));
+
+  // Sync Settings Inputs
+  document.getElementById('setUPI').value = db.balances.UPI;
+  document.getElementById('setCash').value = db.balances.Cash;
+  document.getElementById('setBank').value = db.balances.Bank;
+
+  document.getElementById('txTable').innerHTML = table(['Date', 'Type', 'Category', 'Details', 'Account', 'Amount', ''],
+    db.tx.filter(x => x.source ? x.source === 'personal' : !['Tuition', 'School Salary'].includes(x.category)).map(x => `<tr>
+      <td>${esc(x.date)}</td>
+      <td><span class="pill ${x.type}">${esc(x.type)}</span></td>
+      <td>${esc(x.category)}</td>
+      <td>${esc(x.note)}</td>
+      <td>${esc(x.account)}${x.to ? ' → ' + esc(x.to) : ''}</td>
+      <td><b>${money(x.amount)}</b></td>
+      <td><button class="danger sm-btn" onclick="delTx(${x.id})">Delete</button></td>
+    </tr>`)
+  );
+
+  // Tuition Top Stats & 4 Clean Batch Cards (No Attendance)
+  const tuiInc = db.fees.reduce((a, x) => a + Number(x.paid || 0), 0);
+  const tuiDue = db.fees.reduce((a, x) => a + Math.max(0, x.expected - x.paid), 0);
+  set('tuiTotalInc', money(tuiInc));
+  set('tuiTotalDue', money(tuiDue));
+
+ const cardWrap = document.getElementById('tuitionCardList');
+  if (cardWrap) {
+    cardWrap.innerHTML = Object.entries(getTuitionGroups()).map(([batchName, groups]) => {
+      const bFees = db.fees.filter(f => f.group === batchName);
+      const bPaid = bFees.reduce((a, x) => a + Number(x.paid || 0), 0);
+      const bDue = bFees.reduce((a, x) => a + Math.max(0, x.expected - x.paid), 0);
+
+      return `<div class="prem-card prem-tuition" style="padding:16px 18px;cursor:default">
+        <div class="prem-top">
+          <span style="font-weight:800;font-size:16px">${esc(batchName)} (${groups.length} Group)</span>
+          <span class="prem-badge" style="${bDue > 0 ? 'background:#d63638' : 'background:#127a56'}">${bDue > 0 ? 'Due ' + money(bDue) : 'Clear'}</span>
+        </div>
+        <div class="prem-sub" style="align-items:center">
+          <span>Received: <b>${money(bPaid)}</b></span>
+          <button class="sm-btn" style="background:#fff;color:#1d3557" onclick="openAddTuitionFee('${esc(batchName)}')">+ Fee</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('feeTable').innerHTML = table(['Month', 'Group', 'Name', 'Paid / Total', 'Pending', 'Action'],
+    db.fees.map(x => {
+      const due = Math.max(0, x.expected - x.paid);
+      return `<tr>
+        <td>${esc(x.month)}</td>
+        <td>${esc(x.group)}</td>
+        <td><b>${esc(x.name)}</b></td>
+        <td>${money(x.paid)} / ${money(x.expected)}</td>
+        <td class="${due > 0 ? 'red' : 'green'}"><b>${money(due)}</b></td>
+        <td style="display:flex;gap:6px;align-items:center">
+          ${due > 0 ? `<button class="secondary sm-btn" onclick="payDueFee(${x.id})">Pay Due</button>` : '<span class="pill income">Paid</span>'}
+          <button class="danger sm-btn" onclick="delFee(${x.id})">Delete</button>
+        </td>
+      </tr>`;
+    })
+  );
+
+  // School Top 4 Summary Boxes
+  const totalSchIncome = db.salary.reduce((a, x) => a + Number(x.received || 0), 0);
+  const { currentAvailCL } = computeAllCLHistory();
+  const availCL = currentAvailCL;
+  const schMonthPresent = db.schAtt.filter(x => x.month === m && x.status === 'P').length;
+  const schMonthAbsent = getMonthSalaryStats(m).absent;
+
+  set('schTotalInc', money(totalSchIncome));
+  set('schAvailCL', `${availCL} CL`);
+  set('schMonthPres', `${schMonthPresent} Days`);
+  set('schMonthAbs', `${schMonthAbsent} Days`);
+
+  renderCal();
+
+  document.getElementById('salaryTable').innerHTML = db.salary.length
+    ? db.salary.map(x => {
+        const isPaid = x.status === 'received' && x.received > 0;
+        const st = getMonthSalaryStats(x.month);
+        const showAmt = isPaid ? x.received : st.expected;
+        return `<div class="sal-hist-card" onclick="openSalarySlip(${x.id})">
+          <div>
+            <div style="font-weight:800;font-size:15.5px;color:var(--ink)">${esc(formatMonthName(x.month))}</div>
+            <div class="muted" style="margin-top:2px">
+              ${isPaid ? `Paid: <b class="green">${money(x.received)}</b> (${esc(x.date)})` : `Due: <b>${money(showAmt)}</b> (${st.present} days)`}
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px" onclick="event.stopPropagation()">
+            <span class="pill ${isPaid ? 'income' : 'expense'}">${isPaid ? 'Paid' : 'Pending'}</span>
+            ${!isPaid ? `<button class="secondary sm-btn" onclick="receivePendingSalary(${x.id})">Receive</button>` : ''}
+            <button class="danger sm-btn" onclick="delSalary(${x.id})">Delete</button>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="empty">Abhi koi salary record nahi hai.</div>';
+
+  renderDailyJama();
+}
+
+// Separate School, Tuition and Personal Monthly Report
+document.getElementById('runReport').onclick = () => {
+  const m = val('reportMonth');
+  const txMonth = db.tx.filter(x => x.date?.startsWith(m));
+  const personal = txMonth.filter(x => x.source ? x.source === 'personal' : !['Tuition', 'School Salary'].includes(x.category));
+  const schoolIncome = txMonth.filter(x => x.source === 'school' || x.category === 'School Salary').reduce((a,x)=>a+(x.type==='income'?x.amount:0),0);
+  const tuitionIncome = txMonth.filter(x => x.source === 'tuition' || x.category === 'Tuition').reduce((a,x)=>a+(x.type==='income'?x.amount:0),0);
+  const pIncome = personal.filter(x=>x.type==='income').reduce((a,x)=>a+x.amount,0);
+  const pExpense = personal.filter(x=>x.type==='expense').reduce((a,x)=>a+x.amount,0);
+  const tuitionMonth = db.fees.filter(x => (x.fromMonth && x.toMonth) ? (x.fromMonth <= m && m <= x.toMonth) : String(x.month).includes(formatMonthName(m)));
+  const tuitionPending = tuitionMonth.reduce((a,x)=>a+Math.max(0,Number(x.expected||0)-Number(x.paid||0)),0);
+  const st = getMonthSalaryStats(m);
+  const cats = {};
+  personal.filter(x=>x.type==='expense').forEach(x=>{cats[x.category]=(cats[x.category]||0)+x.amount;});
+  const catHtml = Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,amt])=>{
+    const total=pExpense, pct=total>0?Math.round(amt/total*100):0;
+    return `<div class="bar-wrap"><div class="bar-top"><span>${esc(c)}</span><span>${money(amt)} (${pct}%)</span></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
+  }).join('') || '<p class="muted">Is month koi personal expense nahi hai.</p>';
+  document.getElementById('reportResult').innerHTML = `
+    <h3>School</h3><div class="grid"><div class="stat-card"><div class="kicker">Calculated Salary</div><div class="amount green">${money(st.expected)}</div></div><div class="stat-card"><div class="kicker">Received</div><div class="amount">${money(schoolIncome)}</div></div><div class="stat-card"><div class="kicker">Deductible Absent</div><div class="amount red">${st.absent} Days</div></div><div class="stat-card"><div class="kicker">CL Closing Balance</div><div class="amount">${st.closingCL} CL</div></div></div>
+    <h3>Tuition</h3><div class="grid"><div class="stat-card"><div class="kicker">Fee Received</div><div class="amount green">${money(tuitionIncome)}</div></div><div class="stat-card"><div class="kicker">Fee Pending (Selected Month)</div><div class="amount red">${money(tuitionPending)}</div></div></div>
+    <h3>Personal</h3><div class="grid"><div class="stat-card"><div class="kicker">Income</div><div class="amount green">${money(pIncome)}</div></div><div class="stat-card"><div class="kicker">Expense</div><div class="amount red">${money(pExpense)}</div></div><div class="stat-card"><div class="kicker">Net Saving</div><div class="amount">${money(pIncome-pExpense)}</div></div></div>
+    <h3>Personal Expense Breakdown</h3>${catHtml}`;
+};
+
+// Backup & Restore
+document.getElementById('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'my-money-manager-backup-' + today() + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Backup downloaded!');
+};
+
+document.getElementById('importFile').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d.balances || !Array.isArray(d.tx)) throw Error();
+    if (!confirm('Current data replace ho jayega. Continue?')) return;
+    db = normalizeDb(d);
+    save();
+    toast('Backup restored successfully!');
+  } catch (err) {
+    toast('Invalid backup file');
+  }
+};
+
+document.getElementById('resetBtn').onclick = () => {
+  if (confirm('Kya aap sure hain? Saara app data delete ho jayega.')) {
+    db = fresh();
+    save();
+    toast('App reset ho gaya');
+  }
+};
+
+// ===== SCHOOL CALENDAR (1 Tap=P, Double Tap=AB, Tap & Hold=Holiday/CL Popup) =====
+let draftSch = {}, clickTimer = null, holdTimer = null, isHoldTriggered = false, activeHoldDate = '';
+
+function loadDraftFromDB() {
+  const m = val('calSchMonth');
+  draftSch = {};
+  db.schAtt.filter(x => x.month === m).forEach(x => { draftSch[x.date] = x.status; });
+}
+
+function renderCal() {
+  const m = val('calSchMonth');
+  const grid = document.getElementById('calSchGrid');
+  if (!m || !grid) return;
+
+  const [yr, mo] = m.split('-').map(Number);
+  const firstDay = new Date(yr, mo - 1, 1).getDay();
+  const daysInMonth = new Date(yr, mo, 0).getDate();
+  const todayStr = today();
+
+  let html = '';
+  for (let i = 0; i < firstDay; i++) html += '<div class="cal-day empty-day"></div>';
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dt = `${m}-${String(d).padStart(2, '0')}`;
+    const isSun = new Date(yr, mo - 1, d).getDay() === 0;
+    const st = draftSch[dt];
+    const cls = st === 'P' ? 'present' : st === 'AB' ? 'absent' : st === 'CL' ? 'cl-day' : (st === 'H' || isSun) ? 'holiday' : '';
+    const todayCls = dt === todayStr ? 'is-today' : '';
+    html += `<div class="cal-day ${cls} ${todayCls}"
+      onpointerdown="startHold('${dt}')"
+      onpointerup="endHold('${dt}')"
+      onpointerleave="cancelHold()"
+      oncontextmenu="return false">${d}</div>`;
+  }
+  grid.innerHTML = html;
+}
+
+window.startHold = dt => {
+  isHoldTriggered = false;
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => {
+    isHoldTriggered = true;
+    activeHoldDate = dt;
+    set('attHoldDateTitle', `Date: ${dt}`);
+    document.getElementById('attHoldModal').classList.add('open');
+    if (navigator.vibrate) navigator.vibrate(30);
+  }, 450);
+};
+
+window.cancelHold = () => clearTimeout(holdTimer);
+
+window.endHold = dt => {
+  clearTimeout(holdTimer);
+  if (isHoldTriggered) return;
+  if (clickTimer) {
+    clearTimeout(clickTimer);
+    clickTimer = null;
+    // Double tap = Absent
+    draftSch[dt] = 'AB';
+    renderCal();
+  } else {
+    clickTimer = setTimeout(() => {
+      clickTimer = null;
+      // Single tap = Present (toggle off if already Present)
+      if (draftSch[dt] === 'P') delete draftSch[dt];
+      else draftSch[dt] = 'P';
+      renderCal();
+    }, 260);
+  }
+};
+
+window.setHoldStatus = st => {
+  if (!activeHoldDate) return;
+  if (!st) delete draftSch[activeHoldDate];
+  else draftSch[activeHoldDate] = st;
+  closeAttHold();
+  renderCal();
+};
+
+window.closeAttHold = () => {
+  document.getElementById('attHoldModal').classList.remove('open');
+  activeHoldDate = '';
+};
+
+document.getElementById('calSchMonth').onchange = () => { loadDraftFromDB(); renderCal(); };
+
+document.getElementById('saveSchCalBtn').onclick = () => {
+  const m = val('calSchMonth');
+  db.schAtt = db.schAtt.filter(x => x.month !== m);
+  Object.entries(draftSch).forEach(([dt, st]) => {
+    if (['P', 'AB', 'H', 'CL'].includes(st)) db.schAtt.push({ id: Date.now() + Math.random(), date: dt, month: m, status: st });
+  });
+
+  const st = getMonthSalaryStats(m);
+  const existing = db.salary.find(x => x.month === m);
+  if (existing) {
+    existing.clUsed = st.cl;
+    existing.abDays = st.absent;
+    existing.clEarned = st.earnedCL;
+    existing.clBalance = st.closingCL;
+    existing.expected = st.expected;
+  } else {
+    db.salary.unshift({
+      id: Date.now(), month: m, clUsed: st.cl, abDays: st.absent,
+      clEarned: st.earnedCL, clBalance: st.closingCL,
+      expected: st.expected, received: 0, status: 'pending', account: 'Bank', date: ''
+    });
+    db.salary.sort((a, b) => b.month.localeCompare(a.month));
+  }
+  save();
+  refreshAddSalaryForm();
+  toast(`${formatMonthName(m)} attendance & salary auto-updated!`);
+};
+
+// ===== SALARY CARD DELETE, DETAILS SLIP & SAVE PDF =====
+let activeSlipId = null, activeSlipTab = 'details';
+
+window.delSalary = id => {
+  const idx = db.salary.findIndex(x => x.id === id);
+  if (idx === -1 || !confirm('Is salary record ko delete karein?')) return;
+  const txIdx = db.tx.findIndex(t => t.salaryId === id);
+  if (txIdx !== -1) {
+    db.balances[db.tx[txIdx].account] -= db.tx[txIdx].amount;
+    db.tx.splice(txIdx, 1);
+  }
+  db.salary.splice(idx, 1);
+  save();
+  toast('Salary record deleted!');
+};
+
+window.openSalarySlip = id => {
+  activeSlipId = id;
+  activeSlipTab = 'details';
+  renderSalarySlip();
+  document.getElementById('salarySlipModal').classList.add('open');
+  history.pushState({ page: location.hash.slice(1) || 'home', slip: true }, '', location.href);
+};
+window.closeSalarySlip = () => {
+  if (history.state && history.state.slip) history.back();
+  else document.getElementById('salarySlipModal').classList.remove('open');
+};
+window.switchSlipTab = tab => { activeSlipTab = tab; renderSalarySlip(); };
+
+function renderSalarySlip() {
+  const s = db.salary.find(x => x.id === activeSlipId);
+  if (!s) return closeSalarySlip();
+  const isPaid = s.status === 'received' && s.received > 0;
+  set('slipMonthTitle', formatMonthName(s.month));
+  document.getElementById('tabSlipDetails').classList.toggle('active', activeSlipTab === 'details');
+  document.getElementById('tabSlipPayments').classList.toggle('active', activeSlipTab === 'payments');
+  set('tabSlipPayments', `Payments (${isPaid ? 1 : 0})`);
+
+  const st = getMonthSalaryStats(s.month);
+  const absDays = st.absent;
+  const clDays = st.cl;
+  const presDays = st.present > 0 ? st.present : Math.max(0, st.workingDays - absDays - clDays - st.holiday);
+  const ded = Math.round(absDays * (st.base / 30) * 100) / 100;
+  const paidDays = presDays;
+  const perDayVal = st.base / 30;
+  const earnedSoFar = Math.min(st.base, Math.round(paidDays * perDayVal * 100) / 100);
+  const netSal = isPaid ? s.received : earnedSoFar;
+
+  if (activeSlipTab === 'payments') {
+    document.getElementById('slipContent').innerHTML = isPaid
+      ? `<div class="slip-box"><div class="slip-box-title">PAYMENT TRANSACTION</div>
+          <div class="slip-row"><span>Payment Date</span><b>${esc(s.date)}</b></div>
+          <div class="slip-row"><span>Account</span><b>${esc(s.account)}</b></div>
+          <div class="slip-row"><span>For Work Month</span><b>${formatMonthName(s.month)}</b></div>
+          <div class="slip-net"><span>Amount Received</span><span>${money(s.received)}</span></div></div>`
+      : `<div class="slip-box"><div class="empty">Abhi tak payment receive nahi hua hai (Pending).</div></div>`;
+    return;
+  }
+
+    const payMonthYM = addMonthsYM(s.month, 1);
+  const perDayRate = (st.base / 30).toFixed(2);
+  const expectedPayWindow = `10 – 15 ${formatMonthName(payMonthYM)}`;
+
+  document.getElementById('slipContent').innerHTML = `
+    <div id="pdfSlipArea" class="pro-bill">
+      <div class="pro-bill-banner">
+        <div>
+          <h2>${esc(db.config?.schoolName || 'Al Sufiaan English School')}</h2>
+          <p>Udhwa, Sahibganj, Jharkhand • Official Salary Slip</p>
+        </div>
+        <div class="pro-bill-status">
+          <span class="pro-bill-badge ${isPaid ? '' : 'pending'}">${isPaid ? 'PAID' : 'PENDING'}</span>
+          <span class="pro-bill-id">#SCH-${esc(s.month.replace('-',''))}</span>
+        </div>
+      </div>
+
+      <div class="pro-bill-inner">
+        <div class="pro-bill-meta">
+          <div class="pro-bill-mcard"><span>Employee Name</span><b>Tushar Kumar Swarnkar</b></div>
+          <div class="pro-bill-mcard"><span>Salary Month</span><b>${formatMonthName(s.month)}</b></div>
+          <div class="pro-bill-mcard"><span>Payment Cycle</span><b>${expectedPayWindow}</b></div>
+          <div class="pro-bill-mcard"><span>Paid Date / Mode</span><b>${isPaid ? esc(s.date) + ' • ' + esc(s.account) : 'Pending'}</b></div>
+        </div>
+
+        <div class="pro-bill-sec">Attendance Summary</div>
+        <div class="pro-bill-att-grid">
+          <div class="pro-bill-stat p"><b>${presDays}</b><span>Present</span></div>
+          <div class="pro-bill-stat c"><b>${clDays}</b><span>CL Used</span></div>
+          <div class="pro-bill-stat a"><b>${absDays}</b><span>Absent</span></div>
+          <div class="pro-bill-stat"><b>${st.holiday}</b><span>Holidays</span></div>
+          <div class="pro-bill-stat"><b>${st.workingDays}</b><span>Working Days</span></div>
+          <div class="pro-bill-stat"><b>${st.openingCL}→${st.closingCL}</b><span>CL Balance</span></div>
+        </div>
+
+        <div class="pro-bill-sec">Earnings & Deductions (30-Day Basis)</div>
+        <table class="pro-bill-table">
+          <thead><tr><th>Description</th><th class="num">Amount (₹)</th></tr></thead>
+          <tbody>
+            <tr><td>Monthly Fixed Salary (₹${perDayRate}/day)</td><td class="num">${money(st.base)}</td></tr>
+            <tr><td>Earned (${paidDays} Present days × ₹${perDayRate})</td><td class="num" style="color:#14794f">${money(earnedSoFar)}</td></tr>
+          </tbody>
+        </table>
+
+        <div class="pro-bill-total">
+          <span>NET PAYABLE / RECEIVED</span>
+          <b>${money(netSal)}</b>
+        </div>
+
+        <div class="pro-bill-foot">
+          <div>Generated on: <b>${today()}</b><br>System-generated salary slip</div>
+          <div class="pro-bill-sig"><div class="line"></div>Authorized Signature</div>
+        </div>
+      </div>
+    </div>`;
+
+}
+
+window.downloadSalaryPDF = () => {
+  const s = db.salary.find(x => x.id === activeSlipId);
+  const title = s ? formatMonthName(s.month).replace(/\s+/g, '-') : 'Salary-Slip';
+  const el = document.getElementById('pdfSlipArea') || document.getElementById('slipContent');
+  if (window.html2pdf) {
+    toast('PDF download ho raha hai...');
+    html2pdf().set({ margin: 10, filename: `Salary-Slip-${title}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).from(el).save();
+  } else {
+    window.print();
+  }
+};
+
+loadDraftFromDB();
+render();
+refreshAddSalaryForm();
+document.getElementById('runReport').click();
+
+function showSkeletonPreview(ms = 600) {
+  const sal = document.getElementById('salaryTable');
+  const tx = document.getElementById('txTable');
+  const fee = document.getElementById('feeTable');
+
+  if (sal) sal.innerHTML = '<div class="skeleton skel-card"></div><div class="skeleton skel-card"></div>';
+  if (tx) tx.innerHTML = '<div class="skeleton skel-row"></div><div class="skeleton skel-row"></div><div class="skeleton skel-row"></div>';
+  if (fee) fee.innerHTML = '<div class="skeleton skel-row"></div><div class="skeleton skel-row"></div>';
+
+  setTimeout(() => render(), ms);
+}
+
+
+  // ===== DAILY JAMA (SEPARATE HISAB) =====
+window.toggleDjMemberForm = () => {
+  document.getElementById('djAddMemberBox').classList.toggle('hide');
+};
+
+window.saveDjMember = () => {
+  const name = val('djMemName').trim();
+  const daily = Number(val('djMemDaily') || 0);
+  if (!name || daily <= 0) return toast('Naam aur daily amount bharein');
+  db.djMembers.push({ id: Date.now() + Math.random(), name, daily });
+  document.getElementById('djMemName').value = '';
+  document.getElementById('djMemDaily').value = '';
+  document.getElementById('djAddMemberBox').classList.add('hide');
+  save();
+  toast(`${name} add ho gaya!`);
+};
+
+window.delDjMember = id => {
+  if (!confirm('Is member aur iska saara jama hisab delete karein?')) return;
+  db.djMembers = db.djMembers.filter(m => m.id !== id);
+  db.djLogs = db.djLogs.filter(l => l.memId !== id);
+  save();
+  toast('Member deleted');
+};
+
+window.quickDjDeposit = (memId, amt) => {
+  db.djLogs.unshift({
+    id: Date.now() + Math.random(),
+    memId,
+    type: 'deposit',
+    amount: Number(amt),
+    date: today(),
+    note: 'Daily Deposit'
+  });
+  save();
+  toast(`₹${amt} jama ho gaya!`);
+};
+
+window.saveDjEntry = () => {
+  const memId = Number(val('djEntryMem'));
+  const type = val('djEntryType');
+  const amount = Number(val('djEntryAmt') || 0);
+  const date = val('djEntryDate') || today();
+  const note = val('djEntryNote').trim();
+
+  if (!memId || amount <= 0) return toast('Person aur valid amount select karein');
+  db.djLogs.unshift({ id: Date.now() + Math.random(), memId, type, amount, date, note });
+  document.getElementById('djEntryAmt').value = '';
+  document.getElementById('djEntryNote').value = '';
+  save();
+  toast(type === 'deposit' ? 'Jama saved!' : 'Withdraw saved!');
+};
+
+window.delDjLog = id => {
+  if (!confirm('Ye entry delete karein?')) return;
+  db.djLogs = db.djLogs.filter(l => l.id !== id);
+  save();
+  toast('Entry deleted');
+};
+
+function renderDailyJama() {
+  const memWrap = document.getElementById('djMemberList');
+  if (!memWrap) return;
+
+  const dateEl = document.getElementById('djEntryDate');
+  if (dateEl && !dateEl.value) dateEl.value = today();
+
+  let grandTotal = 0;
+  const memberBalances = {};
+  db.djMembers.forEach(m => { memberBalances[m.id] = { dep: 0, wit: 0, bal: 0 }; });
+  db.djLogs.forEach(l => {
+    if (!memberBalances[l.memId]) return;
+    if (l.type === 'deposit') memberBalances[l.memId].dep += l.amount;
+    else memberBalances[l.memId].wit += l.amount;
+  });
+  Object.values(memberBalances).forEach(b => {
+    b.bal = b.dep - b.wit;
+    grandTotal += b.bal;
+  });
+
+  set('djTotalBal', money(grandTotal));
+  set('djTotalMembers', db.djMembers.length);
+
+  const sel = document.getElementById('djEntryMem');
+  const prev = sel.value;
+  sel.innerHTML = db.djMembers.length
+    ? db.djMembers.map(m => `<option value="${m.id}">${esc(m.name)} (₹${m.daily}/day)</option>`).join('')
+    : '<option value="">Pehle member add karein</option>';
+  if (prev && db.djMembers.some(m => String(m.id) === prev)) sel.value = prev;
+
+  memWrap.innerHTML = db.djMembers.length
+    ? db.djMembers.map(m => {
+        const b = memberBalances[m.id] || { dep: 0, wit: 0, bal: 0 };
+        return `<div class="sal-hist-card" style="flex-direction:column;align-items:stretch;gap:8px;cursor:default">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong style="font-size:15px">${esc(m.name)}</strong>
+              <div class="muted">Daily: ${money(m.daily)} • Total Jama: ${money(b.dep)} • Nikala: ${money(b.wit)}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:11px;color:var(--muted);font-weight:700">BALANCE</div>
+              <div style="font-size:17px;font-weight:800;color:var(--violet)">${money(b.bal)}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--line);padding-top:8px">
+            <button class="sm-btn" style="background:#127a56;color:#fff" onclick="quickDjDeposit(${m.id}, ${m.daily})">+ ₹${m.daily} Jama</button>
+            <button class="sm-btn danger" onclick="delDjMember(${m.id})">Delete</button>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="empty">Abhi koi Daily Jama member nahi hai. Upar "+ New Person" dabayein.</div>';
+
+  const getMemName = id => (db.djMembers.find(m => m.id === id)?.name || 'Unknown');
+  document.getElementById('djHistoryTable').innerHTML = table(
+    ['Date', 'Name', 'Type', 'Amount', 'Note', ''],
+    db.djLogs.map(l => `<tr>
+      <td>${esc(l.date)}</td>
+      <td><b>${esc(getMemName(l.memId))}</b></td>
+      <td><span class="pill ${l.type === 'deposit' ? 'income' : 'expense'}">${l.type === 'deposit' ? 'Jama' : 'Withdraw'}</span></td>
+      <td><b>${money(l.amount)}</b></td>
+      <td>${esc(l.note || '—')}</td>
+      <td><button class="danger sm-btn" onclick="delDjLog(${l.id})">Delete</button></td>
+    </tr>`)
+  );
+}
+
+
+// ===== UI helpers (redesign) =====
+var TITLES = {
+  home:['Money Manager',''],
+  adminPanel:['Admin Panel','Master control center'],
+  admSchoolPage:['School Admin','Settings & attendance'],
+  admTuitionPage:['Tuition Admin','Students & fees'],
+  admSecurityPage:['Security & Backup','PIN & data controls'],
+  salary:['School','Salary and attendance'],
+  tuition:['Tuition','Fees and dues'],
+  entry:['Personal','Wallet and transactions'],
+  dailyJama:['Daily Jama','Separate account'],
+  reports:['Reports','Monthly analytics'],
+  settings:['Settings','Balances and backup'],
+  attSchoolPage:['Attendance','School calendar'],
+  addSchoolSalaryPage:['Salary record','School'],
+  addTuitionFeePage:['Fee record','Tuition']
+};
+var PARENT = {
+  attSchoolPage:'salary',
+  addSchoolSalaryPage:'salary',
+  addTuitionFeePage:'tuition',
+  admSchoolPage:'adminPanel',
+  admTuitionPage:'adminPanel',
+  admSecurityPage:'adminPanel'
+};
+function setTitle(p) {
+  const t = TITLES[p] || TITLES.home;
+  set('pageTitle', t[0]);
+  set('pageSub', p === 'home' ? new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long' }) : t[1]);
+}
+function syncHome() {
+  const b = db.balances, pos = k => Math.max(0, Number(b[k] || 0));
+  const tot = pos('Cash') + pos('UPI') + pos('Bank') || 1;
+  [['sCash','Cash'],['sUpi','UPI'],['sBank','Bank']].forEach(([id, k]) => { document.getElementById(id).style.width = (pos(k) / tot * 100) + '%'; });
+  set('hCash', money(b.Cash)); set('hUpi', money(b.UPI)); set('hBank', money(b.Bank));
+  const t = id => document.getElementById(id).textContent;
+  set('hSchoolV', t('schAvailCL')); { const d = parseInt(t('schMonthPres')) || 0; set('hSchoolSub', d + (d === 1 ? ' day' : ' days') + ' present this month'); }
+  set('hTuiSub', 'Received ' + t('tuiTotalInc'));
+  set('hPerV', t('personalNet'));
+  set('hJamaV', t('djTotalBal')); set('hJamaSub', t('djTotalMembers') + ' people');
+   syncAdminPanel();
+}
+ 
+
+// Batch many save()/render() calls into one paint
+var _rq = 0;
+function render() {
+  if (_rq) return;
+  _rq = requestAnimationFrame(() => { _rq = 0; _render(); syncHome(); });
+}
+window.quickAdd = t => {
+  const sel = document.getElementById('type');
+  sel.value = t; sel.onchange({ target: sel });
+  switchTab('entry');
+  setTimeout(() => document.getElementById('amount').focus(), 120);
+};
+setTitle('home');
+{
+  const h = location.hash.slice(1);
+  history.replaceState({ page: h || 'home' }, '', location.href);
+  const el = h && document.getElementById(h);
+  if (el && el.classList.contains('page') && h !== 'home') switchTab(h, false);
+}
+// ===== ADMIN PANEL FUNCTIONS =====
+window.saveAdminSchool = () => {
+  db.config.schoolName = val('admSchoolName').trim() || 'Al Sufiaan English School';
+  db.config.teacherName = val('admTeacherName').trim() || 'Tushar Kumar Swarnkar';
+  db.config.baseSalary = Number(val('admBaseSalary') || 5500);
+  save();
+  toast('School settings saved!');
+};
+
+window.saveAdminPin = () => {
+  const pin = val('admPin').trim();
+  if (pin && !/^\d{4}$/.test(pin)) return toast('PIN exactly 4 digits ka hona chahiye');
+  db.config.pin = pin;
+  save();
+  toast(pin ? '4-Digit PIN enabled!' : 'PIN lock removed!');
+};
+
+function syncAdminPanel() {
+  const el = document.getElementById('admSchoolName');
+  if (!el) return;
+  el.value = db.config?.schoolName || 'Al Sufiaan English School';
+  document.getElementById('admTeacherName').value = db.config?.teacherName || 'Tushar Kumar Swarnkar';
+  document.getElementById('admBaseSalary').value = db.config?.baseSalary || 5500;
+  document.getElementById('admPin').value = db.config?.pin || '';
+  set('admTotalBal', money(Object.values(db.balances).reduce((a, x) => a + Number(x || 0), 0)));
+  set('admTotalRecs', db.tx.length + db.fees.length + db.salary.length + db.djLogs.length);
+   renderAdminTuitionList();
+
+}
+
+ // ===== VIEW-ONLY APP + ADMIN PANEL LOCK LOGIC =====
+let isAdminUnlocked = false;
+
+function applyAdminMode() {
+  document.body.classList.toggle('locked-ui', !isAdminUnlocked);
+  const banner = document.getElementById('admLockBanner');
+  const txt = document.getElementById('admLockText');
+  const btn = document.getElementById('admToggleLockBtn');
+  if (banner && txt && btn) {
+    banner.classList.toggle('open', isAdminUnlocked);
+    txt.textContent = isAdminUnlocked ? 'Admin Mode Active (Edit/Delete ON)' : 'App is in View-Only Mode';
+    btn.textContent = isAdminUnlocked ? 'Lock App' : 'Unlock Admin';
+  }
+}
+
+window.toggleAdminEditMode = () => {
+  if (isAdminUnlocked) {
+    isAdminUnlocked = false;
+    applyAdminMode();
+    toast('App locked (View-Only mode)');
+    return;
+  }
+  const savedPin = db.config?.pin || '';
+  if (savedPin) {
+    const entered = prompt('4-Digit Admin PIN daalein:');
+    if (entered !== savedPin) return toast('Galat PIN! Access denied.');
+  }
+  isAdminUnlocked = true;
+  applyAdminMode();
+  toast('Admin Mode Unlocked!');
+};
+
+window.adminJump = pageId => {
+  if (!isAdminUnlocked) return toast('Pehle upar se Unlock Admin dabayein!');
+  switchTab(pageId);
+};
+
+// App load hote hi default View-Only mode on rakhein
+applyAdminMode();
+
+ // Tuition Duration Quick Buttons (1M / 2M / 3M / 4M)
+document.getElementById('feeDurSeg')?.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-m]');
+  if (!btn) return;
+  document.querySelectorAll('#feeDurSeg button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('feeMonthsCount').value = btn.dataset.m;
+  updateTuitionCalc();
+});
+
+ // ===== DYNAMIC TUITION MANAGEMENT (ADMIN PANEL) =====
+window.addAdminTuitionStudent = () => {
+  if (!isAdminUnlocked) return toast('Pehle upar se Unlock Admin dabayein!');
+  const batch = val('admTuiBatch');
+  const name = val('admTuiName').trim();
+  const fee = Number(val('admTuiFee') || 0);
+  if (!name || fee <= 0) return toast('Naam aur valid monthly fee daalein');
+  const groups = getTuitionGroups();
+  if (!Array.isArray(groups[batch])) groups[batch] = [];
+  groups[batch].push({ name, fee });
+  document.getElementById('admTuiName').value = '';
+  document.getElementById('admTuiFee').value = '';
+  save();
+  renderAdminTuitionList();
+  toast(`${name} added to ${batch}!`);
+};
+
+window.delAdminTuitionStudent = (batch, idx) => {
+  if (!isAdminUnlocked) return toast('Pehle upar se Unlock Admin dabayein!');
+  const groups = getTuitionGroups();
+  if (!groups[batch]?.[idx]) return;
+  if (!confirm(`"${groups[batch][idx].name}" ko ${batch} se hatayein?`)) return;
+  groups[batch].splice(idx, 1);
+  save();
+  renderAdminTuitionList();
+  toast('Student removed!');
+};
+
+window.renderAdminTuitionList = () => {
+  const wrap = document.getElementById('admTuiList');
+  if (!wrap) return;
+  const batch = val('admTuiBatch') || 'Tuition 1';
+  const list = getTuitionGroups()[batch] || [];
+  wrap.innerHTML = list.length
+    ? list.map((s, i) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--field);border:1px solid var(--line);border-radius:12px;margin-bottom:6px">
+        <div>
+          <b style="font-size:14px">${esc(s.name)}</b>
+          <div class="muted">Fixed Fee: ${money(s.fee)}/month</div>
+        </div>
+        <button class="danger sm-btn" onclick="delAdminTuitionStudent('${esc(batch)}', ${i})">Remove</button>
+      </div>`).join('')
+    : '<div class="empty" style="padding:12px">Is batch mein koi student nahi hai.</div>';
+};
+
+// Fee form dropdowns ko dynamic Admin data se sync karein (Parent Name auto-fill)
+document.getElementById('feeGroup').onchange = e => {
+  const list = getTuitionGroups()[e.target.value] || [];
+  document.getElementById('feeName').innerHTML = list.length
+    ? list.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('')
+    : '<option value="">No student</option>';
+  document.getElementById('feeMonthly').value = list[0]?.fee || 0;
+  document.getElementById('feePerson').value = list[0]?.parent || '';
+  updateTuitionCalc();
+};
+
+document.getElementById('feeName').onchange = () => {
+  const list = getTuitionGroups()[val('feeGroup')] || [];
+  const found = list.find(s => s.name === val('feeName'));
+  document.getElementById('feeMonthly').value = found ? found.fee : 0;
+  document.getElementById('feePerson').value = found?.parent || '';
+  updateTuitionCalc();
+};
+window.openAdminSub = pageId => {
+  if (!isAdminUnlocked && pageId !== 'admSecurityPage') {
+    return toast('Pehle upar se Unlock Admin dabayein!');
+  }
+  switchTab(pageId);
+};
+
+// Cloud se data auto-load & live sync
+cloudRef.on('value', snap => {
+  const data = snap.val();
+  if (data) {
+    db = normalizeDb(data);
+    localStorage.setItem(KEY, JSON.stringify(db));
+    render();
+  } else {
+    cloudRef.set(db);
+  }
+});
+
+</script>
+</body>
+</html>
